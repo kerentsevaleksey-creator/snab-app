@@ -1,0 +1,571 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>СНАБ · Полевой справочник</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --paper:#F1F1EF;
+    --ink:#0A0A0A;
+    --ink-soft:#68655F;
+    --line:#DEDDD8;
+    --red:#B23A2E;
+    --red-soft:#F3DEDA;
+    --blue:#2C5580;
+    --blue-soft:#DCE6EF;
+    --yellow:#D89A2E;
+    --yellow-soft:#F5E7CC;
+    --card:#FFFFFF;
+    --radius:14px;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Inter',system-ui,sans-serif;
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+  }
+  .app{
+    max-width:420px;
+    margin:0 auto;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+    background:
+      radial-gradient(circle at 92% 6%, rgba(0,0,0,0.04), transparent 40%),
+      radial-gradient(circle at 8% 90%, rgba(0,0,0,0.03), transparent 45%),
+      var(--paper);
+    position:relative;
+  }
+
+  /* Header */
+  header.top{
+    padding:22px 18px 14px;
+    position:sticky; top:0; z-index:20;
+    background:var(--paper);
+    border-bottom:1px solid var(--line);
+  }
+  .brand-row{display:flex; align-items:center; gap:11px; margin-bottom:14px;}
+  .brand-mark{
+    width:36px;height:36px;border-radius:8px;
+    background:var(--ink); color:#fff;
+    display:flex;align-items:center;justify-content:center;
+    font-family:'Montserrat',sans-serif; font-weight:900; font-size:13px; letter-spacing:-.02em;
+    flex-shrink:0;
+  }
+  .brand-text .eyebrow{
+    font-family:'Montserrat',sans-serif; font-weight:800;
+    font-size:11px; letter-spacing:.1em; text-transform:uppercase;
+    color:var(--ink);
+  }
+  .brand-text h1{
+    font-family:'Inter',sans-serif; font-weight:500; font-size:14.5px;
+    margin:1px 0 0; letter-spacing:.005em; color:var(--ink-soft);
+  }
+  .search-box{
+    display:flex; align-items:center; gap:8px;
+    background:var(--card);
+    border:1.5px solid var(--line);
+    border-radius:11px;
+    padding:10px 12px;
+  }
+  .search-box input{
+    border:none; outline:none; background:transparent;
+    font-family:'Inter',sans-serif; font-size:14.5px; width:100%;
+    color:var(--ink);
+  }
+  .search-box input::placeholder{color:#9A9488;}
+  .search-box svg{flex-shrink:0; opacity:.55;}
+
+  main{flex:1; padding:16px 16px 100px;}
+
+  /* Quick-answers result panel */
+  #qa-results{display:none; margin-bottom:6px;}
+  #qa-results.show{display:block;}
+  .qa-hit{
+    background:var(--card);
+    border:1px solid var(--line);
+    border-left:4px solid var(--blue);
+    border-radius:10px;
+    padding:12px 13px;
+    margin-bottom:10px;
+  }
+  .qa-hit.red{border-left-color:var(--red);}
+  .qa-hit.yellow{border-left-color:var(--yellow);}
+  .qa-hit .q{font-weight:600; font-size:13.5px; margin-bottom:4px;}
+  .qa-hit .a{font-size:13.5px; color:var(--ink-soft); line-height:1.45;}
+  .no-hits{font-size:13px; color:var(--ink-soft); padding:8px 2px 16px; font-style:italic;}
+
+  /* Section label */
+  .section-label{
+    font-family:'JetBrains Mono',monospace;
+    font-size:10.5px; letter-spacing:.12em; text-transform:uppercase;
+    color:var(--ink-soft); margin:18px 2px 10px;
+    display:flex; align-items:center; gap:8px;
+  }
+  .section-label::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  /* Category tag cards (signature element) */
+  .cat-grid{display:flex; flex-direction:column; gap:10px;}
+  .cat-card{
+    position:relative;
+    display:flex; align-items:center; gap:13px;
+    background:var(--card);
+    border:1px solid var(--line);
+    border-radius:var(--radius);
+    padding:14px 16px 14px 14px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  .cat-card:active{transform:scale(.985);}
+  .cat-card::before{
+    content:""; position:absolute; left:0; top:10px; bottom:10px; width:4px;
+    border-radius:3px; background:var(--edge, var(--ink-soft));
+  }
+  .cat-card .hole{
+    width:26px;height:26px;border-radius:50%;
+    background:var(--edge-soft, var(--line));
+    display:flex; align-items:center; justify-content:center;
+    font-size:15px; flex-shrink:0;
+  }
+  .cat-card .txt{flex:1; min-width:0;}
+  .cat-card .txt .name{font-family:'Oswald',sans-serif; font-weight:600; font-size:15.5px;}
+  .cat-card .txt .count{font-size:12px; color:var(--ink-soft); margin-top:1px;}
+  .cat-card .chev{color:var(--ink-soft); flex-shrink:0;}
+
+  .cat-card.red{ --edge:var(--red); --edge-soft:var(--red-soft); }
+  .cat-card.blue{ --edge:var(--blue); --edge-soft:var(--blue-soft); }
+  .cat-card.yellow{ --edge:var(--yellow); --edge-soft:var(--yellow-soft); }
+
+  /* Detail view */
+  #detail{display:none;}
+  #detail.show{display:block;}
+  #home.hide{display:none;}
+  .back-btn{
+    display:inline-flex; align-items:center; gap:6px;
+    font-family:'JetBrains Mono',monospace; font-size:11.5px; letter-spacing:.06em;
+    color:var(--ink-soft); background:none; border:none; cursor:pointer;
+    padding:4px 0; margin-bottom:10px;
+  }
+  .detail-title{
+    font-family:'Oswald',sans-serif; font-weight:700; font-size:22px;
+    margin:0 0 4px; display:flex; align-items:center; gap:10px;
+  }
+  .detail-sub{font-size:13px; color:var(--ink-soft); margin-bottom:18px;}
+
+  .rule{
+    background:var(--card); border:1px solid var(--line); border-radius:12px;
+    padding:13px 14px; margin-bottom:10px;
+  }
+  .rule .num{
+    font-family:'JetBrains Mono',monospace; font-weight:700; font-size:11px;
+    color:var(--ink-soft); margin-bottom:4px; display:block;
+  }
+  .rule p{margin:0; font-size:14px; line-height:1.5;}
+  .rule.warn{border-color:rgba(178,58,46,.4); background:var(--red-soft);}
+  .rule.warn p{font-weight:600;}
+
+  .photo-compare{display:flex; gap:8px; margin:12px 0;}
+  .photo-tile{flex:1; position:relative; border-radius:10px; overflow:hidden; aspect-ratio:1; background:var(--line);}
+  .photo-tile img{width:100%; height:100%; object-fit:cover; display:block;}
+  .photo-tile .fallback{
+    position:absolute; inset:0; display:none; flex-direction:column; align-items:center; justify-content:center;
+    gap:6px; padding:10px; text-align:center; background:var(--line);
+  }
+  .photo-tile .fallback svg{opacity:.45;}
+  .photo-tile .fallback span{font-size:10.5px; color:var(--ink-soft); line-height:1.35;}
+  .photo-tile.broken img{display:none;}
+  .photo-tile.broken .fallback{display:flex;}
+  .photo-tag{
+    position:absolute; top:6px; left:6px;
+    font-family:'JetBrains Mono',monospace; font-size:10px; font-weight:700;
+    padding:3px 7px; border-radius:5px; letter-spacing:.04em;
+  }
+  .photo-tag.ok{background:#2E7D46; color:#fff;}
+  .photo-tag.bad{background:var(--red); color:#fff;}
+
+  /* Bottom tab bar */
+  nav.tabbar{
+    position:fixed; bottom:0; left:50%; transform:translateX(-50%);
+    width:100%; max-width:420px;
+    background:var(--card);
+    border-top:1px solid var(--line);
+    display:flex; padding:8px 6px calc(8px + env(safe-area-inset-bottom));
+    z-index:30;
+  }
+  nav.tabbar button{
+    flex:1; background:none; border:none; cursor:pointer;
+    display:flex; flex-direction:column; align-items:center; gap:3px;
+    font-family:'Inter',sans-serif; font-size:10.5px; color:var(--ink-soft);
+    padding:6px 2px;
+  }
+  nav.tabbar button.active{color:var(--ink); font-weight:600;}
+  nav.tabbar button svg{opacity:.7;}
+  nav.tabbar button.active svg{opacity:1;}
+
+  ::selection{background:var(--yellow-soft);}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="top">
+    <div class="brand-row">
+      <div class="brand-mark">DG</div>
+      <div class="brand-text">
+        <div class="eyebrow">DOMGAZOBETON</div>
+        <h1>Полевой справочник · СНАБ</h1>
+      </div>
+    </div>
+    <div class="search-box">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      <input id="search" type="text" placeholder="Быстрый вопрос: плитка, краны, штроба…">
+    </div>
+  </header>
+
+  <main>
+    <div id="qa-results"></div>
+
+    <div id="home">
+      <div class="section-label">Этапы работ</div>
+      <div class="cat-grid" id="cat-grid"></div>
+    </div>
+
+    <div id="detail">
+      <button class="back-btn" onclick="showHome()">← Все этапы</button>
+      <div class="detail-title"><span id="d-icon"></span><span id="d-name"></span></div>
+      <div class="detail-sub" id="d-sub"></div>
+      <div id="d-body"></div>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <button class="active" onclick="showHome()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/></svg>
+      Этапы
+    </button>
+    <button onclick="document.getElementById('search').focus()">
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+      Быстрый вопрос
+    </button>
+  </nav>
+</div>
+
+<script>
+/* ------------- НАСТРОЙКА GOOGLE SHEETS ------------- */
+/* Вставьте сюда ссылки "Опубликовать в интернете" (формат CSV) для каждого листа.
+   Файл > Поделиться > Опубликовать в интернете > выбрать лист > формат CSV.
+   Если оставить пустым — приложение работает на встроенных данных ниже. */
+const SHEETS = {
+  categories: '',   // лист "Категории": id, icon, name, color, sub
+  rules:      '',   // лист "Правила": category_id, order, title, text, warn
+  photos:     '',   // лист "Фото": category_id, url, label, ok
+  qa:         '',   // лист "Быстрые ответы": question, answer, color, keywords
+};
+
+/* ------------- ВСТРОЕННЫЕ ДАННЫЕ (резерв, если таблица недоступна/не настроена) ------------- */
+const DEFAULT_DATA = [
+  {
+    id:'prep', color:'blue', icon:'📋', name:'Подготовка к выезду',
+    sub:'До начала работ на объекте',
+    rules:[
+      {t:'Проект и доступ', p:'Проверить актуальность рабочего и дизайн-проекта с менеджером. Перед выездом уточнить у прораба или МП порядок доступа на объект.'},
+      {t:'Осмотр', p:'Перед началом работ осмотреть окна и рамы на сколы/повреждения и зафиксировать это в рабочем чате объекта (СНАБ). Так же зафиксировать мусор и остатки материала.'},
+      {t:'Нулевая отметка', p:'Определить нулевую отметку чистового пола. «Пирог» пола смотреть в разделах АР и АС — актуальный проект закреплён в чате или есть у менеджера проекта.'},
+      {t:'Стартовый пакет материала', p:'Счета формируются по фактической потребности, НЕ по смете/спецификации (там заложен запас). Первым делом заказываем: инсталляции, коллекторы, шкафы, трубу, изоляцию, канализацию и расходники — это стартовый пакет на 3–7 дней бригады.', warn:true},
+      {t:'Расходники', p:'Расходный материал согласовывать с бригадой — разные бригады используют разный материал для прокладки труб.'},
+    ]
+  },
+  {
+    id:'otdelka', color:'yellow', icon:'🧱', name:'Отделка и котельная — старт',
+    sub:'Обязательно перед началом сантехнических работ',
+    rules:[
+      {t:'Готовность котельной', p:'До старта работ обязательно должна быть выполнена электрика и отделка котельной, а также выведены через гильзы силовые линии на уличные потребители: освещение ландшафта, доп. постройки, калитка, ворота, интернет (оптика).', warn:true},
+      {t:'Плитка — цвет и раскладка', p:'Согласовывается с заказчиком через чат (задача МП). Стандартно два варианта: белая плитка в шахматном порядке с тёмной затиркой, либо серый крупноформатный керамогранит с серой затиркой.'},
+      {t:'Приёмка плитки', p:'Неровные швы и сколы не допускаются. При их наличии работа не принимается и не оплачивается до исправления.', warn:true},
+    ],
+    photos:[
+      {ok:true, url:'https://cdn2.buildin.ai/s3/c01ec24a-ed52-4a93-a08d-89bc209cb05e/telegram-cloud-photo-size-2-5188606843788839874-y.jpg?time=1777552200&token=8b88251149ef241fd4078e33a7580183&role=sharePaid', label:'ПРИНЯТО'},
+      {ok:true, url:'https://cdn2.buildin.ai/s3/ab51e6f6-bb60-488e-9538-4d78eef61f9c/telegram-cloud-photo-size-2-5377500480424497794-y.jpg?time=1777552200&token=e5fd0f24a6878f1771188590c2b71d47&role=sharePaid', label:'ПРИНЯТО'},
+    ]
+  },
+  {
+    id:'shtroba', color:'red', icon:'🪚', name:'Штробление',
+    sub:'Правила и запреты',
+    rules:[
+      {t:'Технология', p:'Штробление выполняется обязательно с пылесосом. Все «привязки» берутся из дизайн-проекта с учётом отделочного материала. Штробы — ровно и аккуратно, мусор убирается сразу же.'},
+      {t:'Несущие конструкции', p:'Горизонтальные штробы и любые вмешательства в бетонные несущие конструкции без согласования тех.надзора или конструктора — КАТЕГОРИЧЕСКИ ЗАПРЕЩЕНЫ.', warn:true},
+      {t:'Пример', p:'Допустима горизонтальная штроба в несущей стене под трубопровод Ø110мм — только после согласования (см. фото).'},
+    ],
+    photos:[
+      {ok:false, url:'https://cdn2.buildin.ai/s3/26fa3e24-e9b9-43aa-8783-1b1de5fd47a8/2025-11-30%2B17.13.18.jpg?time=1777551300&token=ecd7acd90ac9b54ab68da083986b5700&role=sharePaid', label:'НЕ ПРИНИМАЕМ'},
+      {ok:true, url:'https://cdn2.buildin.ai/s3/1f44464d-6572-401a-885f-bf4e9fb89c6e/2025-11-30%2B17.07.28.jpg?time=1777551300&token=1f7f408353c4a84b945747ca8bdf159e&role=sharePaid', label:'ОК'},
+    ]
+  },
+  {
+    id:'trubi', color:'blue', icon:'🔧', name:'Разводка труб',
+    sub:'Отопление, водоснабжение, канализация',
+    rules:[
+      {t:'Трассировка', p:'Строго параллельно и перпендикулярно. Изоляция синего (холодная) и красного (горячая) цвета. Стыки — скотчем под цвет изоляции.'},
+      {t:'Концы труб', p:'Концы труб заклеены, либо стоят заглушки или водорозетки. Конвекторы отопления выставляются сразу.'},
+      {t:'Забухтовка концов', p:'Забухтованные, неаккуратные концы труб — не принимаются.', warn:true},
+      {t:'Материал труб в полу', p:'Трубы, уходящие в пол, — из нержавейки с переходом на PEX-a непосредственно у стяжки. Используем только прозрачные колбы фильтров 20ВВ — для визуального контроля чистоты.'},
+      {t:'Склейка/маркировка', p:'Подложка — серый армированный или прозрачный скотч. Утеплители — скотч по цвету: красный, синий, серый.'},
+    ],
+    photos:[
+      {ok:false, url:'https://cdn2.buildin.ai/s3/ed65e08c-93b5-4a37-bf79-052bb5820679/WhatsApp%2BImage%2B2025-10-23%2Bat%2B09.37.25.jpeg?time=1777551300&token=fad529a69c8677c1fbf7bde75af7fcc9&role=sharePaid', label:'НЕ ДОПУСКАЕТСЯ'},
+      {ok:true, url:'https://cdn2.buildin.ai/s3/45e1a4c4-b0e8-47c7-9b59-2374d3c51612/2025-11-30%2B17.36.35.jpg?time=1777551300&token=e3b3411113a6921cc07041aa98231976&role=sharePaid', label:'ОК'},
+    ]
+  },
+  {
+    id:'kotelnaya', color:'red', icon:'🔥', name:'Котельная',
+    sub:'Узел ввода, оборудование, дымоход',
+    rules:[
+      {t:'Расстановка оборудования', p:'Котлы, бойлеры, насосные группы, расширительные баки — согласно рабочему проекту. Допустимая корректировка ±100мм.'},
+      {t:'Электробезопасность', p:'Розетка и электрический котёл не могут стоять вплотную к газовому оборудованию. Минимальное расстояние от газового котла до розетки — не менее 100мм.', warn:true},
+      {t:'Трубы', p:'Строго горизонтально и вертикально. Запорная арматура — одного типа (краны Stout или Giacomini), все либо красные, либо чёрные — смешивать нельзя.'},
+      {t:'Насосы/фильтры/клапаны', p:'Устанавливаются строго по направлению потока — обязательно проверять. Переходы нержавейка→PEX — однотипные, через одно резьбовое соединение.'},
+      {t:'Дымоход', p:'Два типа — на кровлю и в стену, обязательно с уклоном в сторону котла и герметизацией выхода. Нейтрализатор конденсата обвязывается нержавеющей трубой Ø22мм.'},
+      {t:'Фотофиксация манометров', p:'Обязательна в момент заполнения системы и на следующий день.', warn:true},
+    ],
+    photos:[
+      {ok:false, url:'https://cdn2.buildin.ai/s3/f6fdaf00-45c9-4066-9f68-9c416af72056/2025-11-30%2B18.00.12.jpg?time=1777551300&token=48d4b9232ae99b9ae671e64da08c652f&role=sharePaid', label:'НЕ ДОПУСКАЕТСЯ'},
+      {ok:true, url:'https://cdn2.buildin.ai/s3/f77ec95a-aec7-4cd8-9fee-b59f49284fcd/2025-12-01%2B16.13.07.jpg?time=1777551300&token=95e473eea23192dc293c145d43211018&role=sharePaid', label:'ПРАВИЛЬНО'},
+    ]
+  },
+  {
+    id:'finish', color:'yellow', icon:'✅', name:'Завершение этапа',
+    sub:'Обязательные мероприятия после этапа',
+    rules:[
+      {t:'Вывоз и уборка', p:'Вывоз мусора, сдача бытовки, откачка биотуалета — стандартные мероприятия после каждого этапа.'},
+      {t:'Проветривание объекта', p:'Окна открыты на проветривание, чердачный люк закрыт (ЭППС 100мм + пена по периметру).'},
+      {t:'Почему это важно', p:'Плесени необходимы два условия: влага + тепло. Исключаем одно — плесень не образуется.'},
+      {t:'Публикация в чат', p:'Каждый этап фиксируется бригадой с прорабом и публикуется в рабочем чате. Фото процесса — в чат СНАБ каждые 3 дня.'},
+    ]
+  },
+  {
+    id:'otdelka-inzhenerka', color:'blue', icon:'🤝', name:'Отделка × Инженерка',
+    sub:'Регламент разграничения зон ответственности',
+    rules:[
+      {t:'1. Что готово к выходу отделки', p:'5–7 розеток, равномерно расключённых на 3 фазы (чтобы не перегружать и не лезть в силовой щит). На выводе электроплиты — клеммная колодка для штукатурной машины, автомат и кабель подписаны «Электроплита». 2 временных садовых крана внутри дома для набора воды. Установлен мастер-выключатель.'},
+      {t:'2. Котельная — не склад и не раздевалка', p:'Использовать котельную как склад или раздевалку запрещено. Если котельную нужно укрыть — ставится Санбонд-дверь; при её отсутствии устанавливает прораб по отделке.', warn:true},
+      {t:'3. Зона ответственности котельной', p:'Помещение котельной — зона инженерного отдела, там хранится только материал инженерки. Отделка заходит туда только по согласованию с прорабом инженерных работ.'},
+      {t:'4. Скрытые лючки', p:'Монтирует отделка. Инженерка отчерчивает баллончиком контур нужного люка поверх коммуникаций — чтобы все понимали расположение и габариты.'},
+      {t:'5. Люк на холодный чердак', p:'Если первой выходит отделка на внутренние штукатурные работы — люк закрывает она. Иначе закрывает инженерка перед заливкой стяжки. Люк заделывается герметично, чтобы вата не намокала.'},
+      {t:'6. Запенивание проходок', p:'Все инженерные проходки на стадии штукатурных работ запенивает отделка. Межэтажные проходки — тоже за отделкой, выполняются ЦПСом.'},
+      {t:'7. Напольные розетки', p:'Опалубку под напольные розетки оставляет инженерка. Саму розетку монтирует отделка, подключает — инженерка.'},
+      {t:'8. Внутрипольные конвекторы', p:'Устанавливает и подключает инженерка, с возможностью регулировки по высоте. Финальную регулировку выполняет отделка.'},
+      {t:'9. Ванны', p:'Ванна, примыкающая к стене — устанавливает и подключает отделка с проверкой. Отдельно стоящая ванна — работы инженерки.'},
+      {t:'10. Скрытые части сантехники', p:'Монтаж скрытых частей смесителей и гигиенических душей выполняет инженерка, с последующей опрессовкой системы.'},
+      {t:'11. Трапы', p:'Устанавливает отделка. Если опалубку не оставили и/или нельзя выдержать нужный уклон — подключаем прораба инженерки и решаем в частном порядке.'},
+      {t:'12. Фасадный свет', p:'При выходе на монтаж фасада свет должен быть заранее продан и спроектирован. Отделка проверяет выводы по проекту и выводит в проектное положение, если подвижка не более 500мм и хватает длины кабеля; иначе работы выполняет инженерка.'},
+      {t:'13. Профиль подсветки', p:'Монтирует отделка — как по фасаду, так и на внутренних работах. Выводы кабеля в профиль согласуются с прорабом инженерки.'},
+      {t:'14. Радиаторы после штукатурки', p:'Монтаж после штукатурки — инженерка. Демонтаж, укрытие и складирование — отделка, она же отвечает за сохранность приборов на этапе снятия. Повторный монтаж и заполнение системы — снова инженерка.'},
+      {t:'15. ГКЛ потолки и перегородки', p:'Отделка срезает гофру и выводит все кабели в проектное положение. Инженерка высверливает отверстия и монтирует точечный светильник / подрозетник.'},
+      {t:'16. Чистовой этап делится на 2 подэтапа', p:'Перед покраской инженерка устанавливает механизмы розеток и выключателей с их укрытием. Затем отделка красит и сдаёт работы, после чего инженерка доставляет рамки.', warn:true},
+      {t:'17. Электрика до установки окон', p:'Если электрика выполнялась до установки окон — инженерка выводит только кабели в откосы. Подрозетники в откосы (с учётом их толщины) ставит и заводит в них кабели уже сама отделка.'},
+      {t:'18. Монтаж КСД', p:'Инженерка монтирует с возможностью регулировки по высоте, финальную регулировку делает отделка.'},
+      {t:'19. Скрытые решётки', p:'Закупает инженерка, монтирует отделка на этапе зашивки потолков и стен.'},
+      {t:'20. Дымник', p:'На новых объектах дымник заказывает и ставит отделка при продаже фасада — труба дымохода на 300мм выше дымника, с герметизацией. Если фасад не продан, инженерка оставляет герметичный выход дымохода до последующего монтажа. Старые объекты добивает инженерка.'},
+      {t:'21. Уличный кран', p:'Инженерка предварительно выводит кран по проекту АР/АС с запасом на пирог фасада. Если отделка выходит на штукатурку раньше фасадных работ — место выхода крана НЕ штукатурится (можно укрыть ЭППСом), чтобы можно было скорректировать вынос крана на фасад.', warn:true},
+      {t:'22. Гибкий воздуховод', p:'Если на концах воздуховодов гибкий воздуховод не установлен — монтирует отделка, по согласованию с прорабом инженерки.'},
+      {t:'23. Дополнительная бытовка отделки', p:'Расключает отделка своими силами. Кабель ВВГнг 3×2,5 подключается в уличный щит через автомат С16.'},
+      {t:'24. Приёмка и сохранность материала', p:'Приёмку и сохранность материала несёт прораб того отдела, кому приехал данный материал. Если прораб по отделке принимает материал за прораба по инженерке — ответственность за сохранность всё равно остаётся на прорабе инженерки.', warn:true},
+      {t:'25. Доставка от отдела комплектации', p:'Согласовывается с прорабами. Если нет возможности принять материал или негде его складировать — отдел комплектации и руководитель проекта согласуют с заказчиком платное хранение или доставку бытовки под материал.'},
+      {t:'Статус регламента', p:'Список составлен для оптимизации и ускорения работ, минимизации рекламаций после сдачи объектов. Запущен в тестовом режиме, не окончательный — будет дополняться и меняться. При систематическом несоблюдении вводится система штрафов.', warn:true},
+    ]
+  },
+];
+
+/* Быстрые вопросы — прямой поиск по ключевым словам */
+const DEFAULT_QA = [
+  {q:'Какой цвет плитки использовать?', a:'Два стандартных варианта: белая плитка в шахматной раскладке с тёмной затиркой, либо серый крупноформатный керамогранит с серой затиркой. Финальный выбор согласует заказчик через чат.', color:'yellow', kw:['плитка','цвет плитки','керамогранит','затирка']},
+  {q:'Можно ли делать горизонтальную штробу в несущей стене?', a:'Нет. Горизонтальные штробы и любые вмешательства в несущие конструкции — категорически запрещены без согласования тех.надзора или конструктора.', color:'red', kw:['штроба','штробление','несущая стена','горизонтальная']},
+  {q:'Какие краны использовать в котельной?', a:'Только один тип: Stout или Giacomini. Все краны — либо красные, либо чёрные. Смешивать типы и цвета нельзя.', color:'red', kw:['краны','запорная арматура','stout','giacomini']},
+  {q:'Минимальное расстояние от газового котла до розетки?', a:'Не менее 100 мм. Розетка и электрический котёл не могут стоять вплотную к газовому оборудованию.', color:'red', kw:['газовый котел','розетка','расстояние','электробезопасность']},
+  {q:'Каким скотчем клеить изоляцию труб?', a:'Подложка — серый армированный или прозрачный скотч. Утеплители — по цветам: красный, синий, серый (совпадает с цветом изоляции).', color:'blue', kw:['скотч','изоляция','подложка','утеплитель']},
+  {q:'Что делать с трубами, уходящими в пол?', a:'Выполняются из нержавейки с переходом на PEX-a непосредственно у стяжки. Используются только прозрачные колбы фильтров 20ВВ для визуального контроля чистоты.', color:'blue', kw:['трубы в пол','нержавейка','pex','фильтр','колба']},
+  {q:'Что делать после завершения этапа?', a:'Вывоз мусора, сдача бытовки, откачка биотуалета. Окна — на проветривание, чердачный люк закрыт (ЭППС 100мм + пена по периметру), чтобы не образовывался конденсат.', color:'yellow', kw:['завершение','конец этапа','уборка','биотуалет','проветривание']},
+  {q:'Когда нужна фотофиксация манометров?', a:'В момент заполнения системы и обязательно на следующий день после заполнения.', color:'red', kw:['манометр','фотофиксация','давление']},
+  {q:'Как согласовать доступ на объект?', a:'Перед выездом уточнить у прораба общестроительных работ или у менеджера проекта, как осуществляется доступ на объект.', color:'blue', kw:['доступ','объект','прораб','выезд']},
+  {q:'Как заказывать материал — по смете?', a:'Нет. Заказываем не по смете/спецификации (там заложен запас), а формируем счета под фактическую потребность. Стартовый пакет: инсталляции, коллекторы, шкафы, труба, изоляция, канализация, расходники — на 3–7 дней бригады.', color:'yellow', kw:['материал','смета','счет','стартовый пакет','заказ']},
+  {q:'Можно ли хранить материал или переодеваться в котельной?', a:'Нет, использовать котельную как склад или раздевалку запрещено. Помещение котельной — зона инженерного отдела.', color:'red', kw:['котельная','склад','раздевалка','хранение']},
+  {q:'Кто устанавливает трапы?', a:'Отделка. Если не оставили опалубку или нельзя выдержать правильный уклон — подключаем прораба инженерки и решаем в частном порядке.', color:'blue', kw:['трап','трапы','уклон','опалубка']},
+  {q:'Сколько розеток нужно к выходу отделки?', a:'5–7 розеток, равномерно расключённых на 3 фазы. Плюс клеммная колодка на выводе электроплиты, 2 временных крана для воды и мастер-выключатель.', color:'blue', kw:['розетки','отделка','выход','электрика','фазы']},
+  {q:'Кто отвечает за сохранность материала при приёмке?', a:'Прораб того отдела, кому приехал материал — даже если фактически принимал прораб другого отдела по договорённости.', color:'red', kw:['приемка материала','сохранность','ответственность','склад']},
+  {q:'Кто ставит скрытые лючки для доступа к оборудованию?', a:'Монтирует отделка. Инженерка заранее отчерчивает баллончиком контур нужного люка поверх коммуникаций.', color:'blue', kw:['лючки','люк','доступ к оборудованию']},
+];
+
+/* ------------- ЗАГРУЗКА ДАННЫХ (Google Sheets → фолбэк на встроенные) ------------- */
+let DATA = DEFAULT_DATA;
+let QA = DEFAULT_QA;
+
+/* Простой встроенный CSV-парсер (без внешних зависимостей) — понимает запятые и кавычки */
+function parseCsv(text){
+  const rows = [];
+  let row = [], field = '', inQuotes = false;
+  for(let i=0; i<text.length; i++){
+    const ch = text[i], next = text[i+1];
+    if(inQuotes){
+      if(ch === '"' && next === '"'){ field += '"'; i++; }
+      else if(ch === '"'){ inQuotes = false; }
+      else field += ch;
+    } else {
+      if(ch === '"') inQuotes = true;
+      else if(ch === ','){ row.push(field); field=''; }
+      else if(ch === '\r'){ /* skip */ }
+      else if(ch === '\n'){ row.push(field); rows.push(row); row=[]; field=''; }
+      else field += ch;
+    }
+  }
+  if(field.length || row.length){ row.push(field); rows.push(row); }
+  if(!rows.length) return [];
+  const headers = rows[0].map(h => h.trim());
+  return rows.slice(1)
+    .filter(r => r.some(c => c.trim() !== ''))
+    .map(r => {
+      const obj = {};
+      headers.forEach((h,i) => obj[h] = (r[i] || '').trim());
+      return obj;
+    });
+}
+
+function fetchCsv(url){
+  if(!url) return Promise.reject('no url');
+  return fetch(url).then(res => {
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    return res.text();
+  }).then(text => parseCsv(text));
+}
+
+async function loadFromSheets(){
+  const anyConfigured = Object.values(SHEETS).some(u => u && u.trim());
+  if(!anyConfigured) return; // используем встроенные данные, ничего не делаем
+
+  try{
+    const [catsRaw, rulesRaw, photosRaw, qaRaw] = await Promise.all([
+      fetchCsv(SHEETS.categories),
+      fetchCsv(SHEETS.rules),
+      fetchCsv(SHEETS.photos).catch(()=>[]),
+      fetchCsv(SHEETS.qa),
+    ]);
+
+    const cats = catsRaw.map(c => ({
+      id: c.id?.trim(), icon: c.icon || '📌', name: c.name || '',
+      color: c.color || 'blue', sub: c.sub || '', rules: [], photos: []
+    })).filter(c => c.id);
+
+    rulesRaw
+      .filter(r => r.category_id)
+      .sort((a,b) => (Number(a.order)||0) - (Number(b.order)||0))
+      .forEach(r => {
+        const cat = cats.find(c => c.id === r.category_id.trim());
+        if(cat) cat.rules.push({ t: r.title || '', p: r.text || '', warn: String(r.warn).toLowerCase()==='true' });
+      });
+
+    photosRaw.filter(p => p.category_id).forEach(p => {
+      const cat = cats.find(c => c.id === p.category_id.trim());
+      if(cat) cat.photos.push({ url: p.url, label: p.label || '', ok: String(p.ok).toLowerCase()==='true' });
+    });
+
+    const qaParsed = qaRaw.filter(q => q.question).map(q => ({
+      q: q.question, a: q.answer || '', color: q.color || 'blue',
+      kw: (q.keywords || '').split(',').map(k=>k.trim().toLowerCase()).filter(Boolean)
+    }));
+
+    if(cats.length) DATA = cats.map(c => ({...c, photos: c.photos.length ? c.photos : undefined}));
+    if(qaParsed.length) QA = qaParsed;
+  }catch(e){
+    console.warn('Не удалось загрузить данные из Google Sheets, используются встроенные:', e);
+  }
+}
+
+/* ------------- РЕНДЕР ------------- */
+function renderCategories(){
+  const grid = document.getElementById('cat-grid');
+  grid.innerHTML = '';
+  DATA.forEach(cat=>{
+    const el = document.createElement('div');
+    el.className = 'cat-card ' + cat.color;
+    el.onclick = ()=>openCat(cat.id);
+    el.innerHTML = `
+      <div class="hole">${cat.icon}</div>
+      <div class="txt">
+        <div class="name">${cat.name}</div>
+        <div class="count">${cat.rules.length} пункт${cat.rules.length===1?'':(cat.rules.length<5?'а':'ов')} · ${cat.sub}</div>
+      </div>
+      <svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>`;
+    grid.appendChild(el);
+  });
+}
+
+function openCat(id){
+  const cat = DATA.find(c=>c.id===id);
+  document.getElementById('home').classList.add('hide');
+  document.getElementById('detail').classList.add('show');
+  document.getElementById('d-icon').textContent = cat.icon;
+  document.getElementById('d-name').textContent = cat.name;
+  document.getElementById('d-sub').textContent = cat.sub;
+  let html = '';
+  cat.rules.forEach((r,i)=>{
+    html += `<div class="rule ${r.warn?'warn':''}"><span class="num">П.${i+1} · ${r.t}</span><p>${r.p}</p></div>`;
+  });
+  if(cat.photos){
+    html += `<div class="photo-compare">` + cat.photos.map(p=>`
+      <div class="photo-tile">
+        <img src="${p.url}" loading="lazy" alt="" onerror="this.closest('.photo-tile').classList.add('broken')">
+        <div class="fallback">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="8.5" cy="10" r="1.5"/><path d="M21 15l-5-5L5 19"/></svg>
+          <span>Фото недоступно —<br>добавьте своё в базу</span>
+        </div>
+        <div class="photo-tag ${p.ok?'ok':'bad'}">${p.label}</div>
+      </div>`).join('') + `</div>`;
+  }
+  document.getElementById('d-body').innerHTML = html;
+  window.scrollTo(0,0);
+}
+function showHome(){
+  document.getElementById('home').classList.remove('hide');
+  document.getElementById('detail').classList.remove('show');
+  document.getElementById('search').value='';
+  document.getElementById('qa-results').classList.remove('show');
+}
+
+/* Поиск быстрых вопросов */
+const searchInput = document.getElementById('search');
+const qaBox = document.getElementById('qa-results');
+searchInput.addEventListener('input', e=>{
+  const val = e.target.value.trim().toLowerCase();
+  if(!val){ qaBox.classList.remove('show'); qaBox.innerHTML=''; return; }
+  document.getElementById('home').classList.remove('hide');
+  document.getElementById('detail').classList.remove('show');
+  const hits = QA.filter(item =>
+    item.q.toLowerCase().includes(val) ||
+    item.kw.some(k=>k.includes(val) || val.includes(k))
+  );
+  qaBox.classList.add('show');
+  qaBox.innerHTML = hits.length
+    ? hits.map(h=>`<div class="qa-hit ${h.color}"><div class="q">${h.q}</div><div class="a">${h.a}</div></div>`).join('')
+    : `<div class="no-hits">Ничего не найдено. Попробуйте другое слово — например «плитка», «краны», «штроба».</div>`;
+});
+
+/* ------------- ИНИЦИАЛИЗАЦИЯ ------------- */
+(async function init(){
+  await loadFromSheets();
+  renderCategories();
+})();
+
+/* Telegram WebApp integration (активируется автоматически, если открыто внутри Telegram) */
+if (window.Telegram && window.Telegram.WebApp) {
+  const tg = window.Telegram.WebApp;
+  tg.ready();
+  tg.expand();
+}
+</script>
+</body>
+</html>
